@@ -4,8 +4,9 @@ Verifies routing, memory built-ins, /reset, and LLM fallback.
 """
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 def make_dispatcher():

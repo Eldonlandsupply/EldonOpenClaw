@@ -7,12 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
-from ..services import audit_log as _audit
-
 
 # ── Safe subprocess helpers ───────────────────────────────────────────────
 
@@ -24,7 +20,7 @@ async def _run_subprocess(cmd: list[str], timeout: int = 30) -> tuple[int, str, 
     )
     try:
         stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         proc.kill()
         return -1, "", f"Timeout after {timeout}s"
     return proc.returncode or 0, stdout.decode(errors="replace"), stderr.decode(errors="replace")
@@ -35,13 +31,13 @@ async def _run_subprocess(cmd: list[str], timeout: int = 30) -> tuple[int, str, 
 async def _restart_openclaw() -> str:
     # Attempt systemd restart; fall back to noop
     try:
-        rc, out, err = await _run_subprocess(
+        rc, _out, err = await _run_subprocess(
             ["sudo", "systemctl", "restart", "openclaw"], timeout=15
         )
         if rc == 0:
             return "OpenClaw service restart initiated."
         return f"Restart failed (rc={rc}): {err.strip()}"
-    except Exception as exc:
+    except (OSError, TimeoutError) as exc:
         return f"Restart error: {exc}"
 
 
@@ -77,7 +73,7 @@ async def handle_task(action_name: str = "unknown", **kwargs: Any) -> str:
     fn = _TASK_MAP.get(action_name)
     if fn is None:
         return f"OPEN_ITEM: task '{action_name}' is not yet wired."
-    start = datetime.now(timezone.utc)
+    start = datetime.now(UTC)
     result = await fn()
-    elapsed = (datetime.now(timezone.utc) - start).total_seconds()
+    elapsed = (datetime.now(UTC) - start).total_seconds()
     return f"{result}\n(ran in {elapsed:.1f}s)"

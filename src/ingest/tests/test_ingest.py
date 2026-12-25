@@ -9,9 +9,9 @@ Naming convention: test_<subsystem>_<failure_mode>
 from __future__ import annotations
 
 import io
+import tempfile
 import zipfile
 from pathlib import Path
-import tempfile
 
 import pytest
 
@@ -26,10 +26,9 @@ from src.ingest.errors import (
     ZipSlipError,
 )
 from src.ingest.geometry_validator import validate_feature, validate_features
-from src.ingest.kml_parser import parse_kml, RawFeature, RawPolygon, RawCoordRing
+from src.ingest.kml_parser import RawCoordRing, RawFeature, RawPolygon, parse_kml
 from src.ingest.kmz_extractor import extract_kmz
 from src.ingest.pipeline import ingest_kmz
-
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -357,6 +356,7 @@ class TestGeometryValidator:
     def test_invalid_geom_repair_enabled_logs_assumption(self, caplog):
         """Self-intersecting polygon with non-zero area -- repaired with repair_ok=True."""
         import logging
+
         # Figure-8 style: two overlapping boxes sharing a corner
         # shapely reports is_valid=False (self-touching), buffer(0) repairs it
         # This polygon may or may not be invalid depending on shapely version.
@@ -469,7 +469,7 @@ class TestPipeline:
 
         # KMZ with no KML -> NoKMLError -> temp dir should survive
         kmz = _make_kmz({"notakml.json": b"{}"}, tmp_path)
-        with pytest.raises(Exception):
+        with pytest.raises(NoKMLError):
             ingest_kmz(kmz)
 
         for d in created_dirs:

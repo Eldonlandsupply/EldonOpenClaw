@@ -4,13 +4,14 @@ Tests for SQLiteMemory: KV store, event log, list_keys, search_events, trim.
 """
 from __future__ import annotations
 
-import pytest
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from openclaw.memory.sqlite import SQLiteMemory, _EVENT_LOG_MAX_ROWS, _EVENT_LOG_TRIM_TO
+from openclaw.memory.sqlite import _EVENT_LOG_MAX_ROWS, _EVENT_LOG_TRIM_TO, SQLiteMemory
 
 
 @pytest.fixture

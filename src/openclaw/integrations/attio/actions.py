@@ -15,12 +15,27 @@ without hitting the Attio API.
 from __future__ import annotations
 
 import json
+from typing import ClassVar
+
+import aiohttp
 
 from openclaw.actions.base import ActionResult, BaseAction
 from openclaw.integrations.attio.client import AttioClient
 from openclaw.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Attio client failures are HTTP, timeout, decode, or payload-shape errors.
+_ATTIO_ERRORS = (
+    aiohttp.ClientError,
+    TimeoutError,
+    OSError,
+    RuntimeError,
+    ValueError,
+    TypeError,
+    KeyError,
+    AttributeError,
+)
 
 
 def _make_client(api_key: str) -> AttioClient:
@@ -75,7 +90,7 @@ class AttioSearchAction(BaseAction):
                 )
                 lines.append(f"  [{record_id}] {name_val}")
             return ActionResult(success=True, output="\n".join(lines))
-        except Exception as exc:
+        except _ATTIO_ERRORS as exc:
             return ActionResult(success=False, error=str(exc))
         finally:
             await client.close()
@@ -126,7 +141,7 @@ class AttioNoteAction(BaseAction):
             note = await client.create_note(object_type, record_id, title, body)
             note_id = note.get("id", {}).get("note_id", "?")
             return ActionResult(success=True, output=f"Note created: {note_id}")
-        except Exception as exc:
+        except _ATTIO_ERRORS as exc:
             return ActionResult(success=False, error=str(exc))
         finally:
             await client.close()
@@ -178,7 +193,7 @@ class AttioTaskAction(BaseAction):
             task = await client.create_task(content, linked_object, linked_record_id, deadline_at)
             task_id = task.get("id", {}).get("task_id", "?")
             return ActionResult(success=True, output=f"Task created: {task_id} — {content}")
-        except Exception as exc:
+        except _ATTIO_ERRORS as exc:
             return ActionResult(success=False, error=str(exc))
         finally:
             await client.close()
@@ -221,7 +236,7 @@ class AttioTasksAction(BaseAction):
                 deadline = t.get("deadline_at") or "no deadline"
                 lines.append(f"  [{task_id}] {content} — {deadline}")
             return ActionResult(success=True, output="\n".join(lines))
-        except Exception as exc:
+        except _ATTIO_ERRORS as exc:
             return ActionResult(success=False, error=str(exc))
         finally:
             await client.close()
@@ -243,7 +258,7 @@ class AttioUpsertAction(BaseAction):
 
     name = "attio_upsert"
 
-    _MATCHING = {"companies": "domains", "people": "email_addresses"}
+    _MATCHING: ClassVar[dict[str, str]] = {"companies": "domains", "people": "email_addresses"}
 
     def __init__(self, api_key: str) -> None:
         self._api_key = api_key
@@ -290,7 +305,7 @@ class AttioUpsertAction(BaseAction):
             record = await client.upsert_record(object_type, matching_attr, values)
             record_id = record.get("id", {}).get("record_id", "?")
             return ActionResult(success=True, output=f"Record upserted: {object_type}/{record_id}")
-        except Exception as exc:
+        except _ATTIO_ERRORS as exc:
             return ActionResult(success=False, error=str(exc))
         finally:
             await client.close()

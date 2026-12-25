@@ -1,10 +1,13 @@
 
 from __future__ import annotations
+
 import asyncio
 import re
 import time
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
+
 import aiohttp
+
 from openclaw.connectors.base import BaseConnector, Message
 from openclaw.logging import get_logger
 
@@ -73,7 +76,7 @@ class OutlookConnector(BaseConnector):
                     await self._session.patch(patch_url, headers=headers, json={"isRead": True})
             except asyncio.CancelledError:
                 break
-            except Exception as exc:
+            except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, KeyError, TypeError, ValueError, AttributeError) as exc:
                 logger.warning("Outlook poll error", extra={"error": str(exc)})
             await asyncio.sleep(self._poll_interval)
 
@@ -82,13 +85,12 @@ class OutlookConnector(BaseConnector):
             try:
                 item = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                 yield item
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 if not self._running:
                     return
 
     async def send(self, chat_id, text):  # replies disabled
         logger.info("Outlook reply suppressed (auth not configured)", extra={"to": chat_id})
-        return
 
     async def _send_disabled(self, chat_id, text):
         if not chat_id or not self._session:
@@ -105,7 +107,7 @@ class OutlookConnector(BaseConnector):
                     logger.warning("Outlook send failed", extra={"status": resp.status})
                 else:
                     logger.info("Outlook sent", extra={"to": chat_id})
-        except Exception as exc:
+        except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, KeyError, TypeError, ValueError) as exc:
             logger.warning("Outlook send error", extra={"error": str(exc)})
 
     async def stop(self):

@@ -8,11 +8,12 @@ deprecated. These tests cover the config the live process actually uses.
 """
 from __future__ import annotations
 
+import sys
 import textwrap
 from pathlib import Path
 
 import pytest
-import sys
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from openclaw.config import AppConfig, reset_config

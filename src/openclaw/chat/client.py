@@ -141,7 +141,7 @@ class ChatClient:
 
         try:
             reply = await self._call_api_with_retry()
-        except Exception as exc:
+        except (aiohttp.ClientError, TimeoutError, RuntimeError, KeyError, IndexError, TypeError, ValueError) as exc:
             logger.error("ChatClient error: %s", exc)
             self._history.pop()
             return f"[LLM error] {exc}"
@@ -190,7 +190,7 @@ class ChatClient:
                     "LLM connection error (attempt %d/%d): %s",
                     attempt, _RETRY_ATTEMPTS, exc,
                 )
-            except asyncio.TimeoutError as exc:
+            except TimeoutError as exc:
                 last_exc = exc
                 logger.warning(
                     "LLM timeout (attempt %d/%d)",

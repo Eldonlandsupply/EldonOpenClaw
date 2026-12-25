@@ -30,14 +30,18 @@ import signal
 import sys
 import time
 from collections import defaultdict
-from typing import Optional
 
 from openclaw import __version__
 from openclaw.actions.registry import ActionRegistry
 from openclaw.chat.client import ChatClient
 from openclaw.config import get_config, reset_config
 from openclaw.connectors.cli import CLIConnector
-from openclaw.health import mark_degraded, record_tick, reset_health, start_health_server
+from openclaw.health import (
+    mark_degraded,
+    record_tick,
+    reset_health,
+    start_health_server,
+)
 from openclaw.logging import configure_logging, get_logger
 from openclaw.memory.sqlite import SQLiteMemory
 
@@ -133,7 +137,7 @@ async def _tick_loop(interval: int) -> None:
         logger.info("tick")
         try:
             await asyncio.wait_for(_shutdown.wait(), timeout=interval)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             pass
 
 
@@ -155,7 +159,7 @@ class Dispatcher:
         self._memory      = memory
         self._chat_client = chat_client
 
-    async def handle(self, connector_name: str, chat_id: Optional[str], text: str) -> str:
+    async def handle(self, connector_name: str, chat_id: str | None, text: str) -> str:
         """Route a message and return the reply string."""
         parts       = text.split(None, 1)
         action_name = parts[0].lower()
@@ -245,10 +249,10 @@ async def _message_loop(
             await connector.send(msg.chat_id, reply)
             health.record_ok(connector.name)
         except Exception as exc:
-            logger.error(
+            # Connector loops must stay alive; handlers and send paths can raise broadly.
+            logger.exception(
                 "connector dispatch error",
                 extra={"connector": connector.name, "error": str(exc)},
-                exc_info=True,
             )
             threshold_crossed = health.record_failure(connector.name)
             if threshold_crossed and admin_connector:
@@ -258,8 +262,11 @@ async def _message_loop(
                         f"[OpenClaw ALERT] Connector '{connector.name}' has failed "
                         f"{MAX_CONNECTOR_FAILURES} consecutive times. Last error: {exc}",
                     )
-                except Exception:
-                    pass
+                except (OSError, TimeoutError, RuntimeError) as alert_exc:
+                    logger.warning(
+                        "failed to send connector failure alert",
+                        extra={"connector": connector.name, "error": str(alert_exc)},
+                    )
             mark_degraded(f"connector {connector.name} dispatch error: {exc}")
 
 
@@ -414,7 +421,7 @@ async def run(yaml_path: str = "config.yaml") -> bool:
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, _handle_signal, sig)
 
-    done, _ = await asyncio.wait(
+    _done, _pending = await asyncio.wait(
         [
             asyncio.create_task(_shutdown.wait()),
             asyncio.create_task(_reload.wait()),

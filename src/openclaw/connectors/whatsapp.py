@@ -9,7 +9,7 @@ The whatsmeow bridge runs on localhost:8181 and exposes:
 from __future__ import annotations
 
 import asyncio
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 import aiohttp
 
@@ -71,7 +71,7 @@ class WhatsAppConnector(BaseConnector):
                             )
             except asyncio.CancelledError:
                 break
-            except Exception as exc:
+            except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, KeyError, TypeError, ValueError, AttributeError) as exc:
                 logger.warning("WhatsApp poll error", extra={"error": str(exc)})
             try:
                 await asyncio.sleep(self._poll_interval)
@@ -83,7 +83,7 @@ class WhatsAppConnector(BaseConnector):
             try:
                 item = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                 yield item
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 if not self._running:
                     return
 
@@ -103,7 +103,7 @@ class WhatsAppConnector(BaseConnector):
                 else:
                     body = await resp.text()
                     logger.error("WhatsApp send failed", extra={"status": resp.status, "body": body})
-        except Exception as exc:
+        except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, ValueError, TypeError) as exc:
             logger.error("WhatsApp send error", extra={"error": str(exc)})
 
     async def stop(self) -> None:

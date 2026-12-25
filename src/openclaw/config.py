@@ -11,7 +11,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
 from dotenv import load_dotenv
@@ -142,26 +142,26 @@ class Secrets(BaseSettings):
     )
 
     # xAI (Grok)
-    xai_api_key: Optional[str] = None
+    xai_api_key: str | None = None
     # OpenAI direct
-    openai_api_key: Optional[str] = None
+    openai_api_key: str | None = None
     # OpenRouter
-    openrouter_api_key: Optional[str] = None
+    openrouter_api_key: str | None = None
     # Messaging
-    telegram_bot_token: Optional[str] = None
-    telegram_allowed_chat_ids: Optional[str] = None
-    whatsapp_allowed_numbers: Optional[str] = None
+    telegram_bot_token: str | None = None
+    telegram_allowed_chat_ids: str | None = None
+    whatsapp_allowed_numbers: str | None = None
     # Email
-    gmail_user: Optional[str] = None
-    gmail_app_password: Optional[str] = None
-    notification_email: Optional[str] = None
+    gmail_user: str | None = None
+    gmail_app_password: str | None = None
+    notification_email: str | None = None
     # Outlook / Microsoft Graph
-    azure_tenant_id: Optional[str] = None
-    azure_client_id: Optional[str] = None
-    azure_client_secret: Optional[str] = None
-    outlook_user: Optional[str] = None
+    azure_tenant_id: str | None = None
+    azure_client_id: str | None = None
+    azure_client_secret: str | None = None
+    outlook_user: str | None = None
     # CRM
-    attio_api_key: Optional[str] = None
+    attio_api_key: str | None = None
     # Storage
     sqlite_path: str = "./data/openclaw.db"
 
@@ -288,7 +288,7 @@ class AppConfig:
 
 # ── Module-level singleton ─────────────────────────────────────────────────
 
-_config: Optional[AppConfig] = None
+_config: AppConfig | None = None
 
 
 def get_config(yaml_path: str = "config.yaml") -> AppConfig:

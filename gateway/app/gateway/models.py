@@ -6,9 +6,9 @@ Both Telegram and SMS map into GatewayRequest before any routing.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -47,20 +47,20 @@ class RequestStatus(str, Enum):
 
 class AttachmentMeta(BaseModel):
     file_id: str
-    file_name: Optional[str] = None
-    mime_type: Optional[str] = None
-    size_bytes: Optional[int] = None
-    local_path: Optional[str] = None
+    file_name: str | None = None
+    mime_type: str | None = None
+    size_bytes: int | None = None
+    local_path: str | None = None
 
 
 class GatewayRequest(BaseModel):
     request_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     channel: Channel
     sender_id: str
     sender_display: str = ""
     chat_id: str
-    message_id: Optional[str] = None
+    message_id: str | None = None
     raw_text: str = ""
     normalized_text: str = ""
     attachments: list[AttachmentMeta] = Field(default_factory=list)

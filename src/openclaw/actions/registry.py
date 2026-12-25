@@ -52,7 +52,7 @@ def _load_allowlist_meta() -> dict[str, dict]:
             for entry in raw
             if "action_name" in entry
         }
-    except Exception as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, TypeError, KeyError, AttributeError, ValueError) as exc:
         logger.warning("Could not load action allowlist JSON: %s", exc)
         return {}
 
@@ -64,9 +64,9 @@ class EchoAction(BaseAction):
 
     async def run(self, args: str, dry_run: bool = False) -> ActionResult:
         if dry_run:
-            logger.info("DRY RUN action", extra={"action": self.name, "args": args})
+            logger.info("DRY RUN action", extra={"action": self.name, "action_args": args})
             return ActionResult(success=True, output=f"[dry_run] echo: {args}")
-        logger.info("action run", extra={"action": self.name, "args": args})
+        logger.info("action run", extra={"action": self.name, "action_args": args})
         return ActionResult(success=True, output=args)
 
 
@@ -75,7 +75,7 @@ class MemoryWriteAction(BaseAction):
 
     async def run(self, args: str, dry_run: bool = False) -> ActionResult:
         if dry_run:
-            logger.info("DRY RUN action", extra={"action": self.name, "args": args})
+            logger.info("DRY RUN action", extra={"action": self.name, "action_args": args})
             return ActionResult(success=True, output=f"[dry_run] memory_write: {args}")
         return ActionResult(success=True, output=f"memory_write queued: {args}")
 
@@ -93,7 +93,7 @@ class HelpAction(BaseAction):
     """List all registered and allowed actions with their status."""
     name = "help"
 
-    def __init__(self, registry: "ActionRegistry") -> None:
+    def __init__(self, registry: ActionRegistry) -> None:
         self._registry = registry
 
     async def run(self, args: str, dry_run: bool = False) -> ActionResult:
@@ -241,9 +241,9 @@ class ActionRegistry:
             )
             return result
         except Exception as exc:
-            logger.error(
+            # Action handlers are an open plugin surface and may raise any Exception.
+            logger.exception(
                 "action raised exception",
                 extra={"action": name, "error": str(exc)},
-                exc_info=True,
             )
             return ActionResult(success=False, error=str(exc))

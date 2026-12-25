@@ -12,8 +12,8 @@ import asyncio
 import email as email_lib
 import imaplib
 import smtplib
+from collections.abc import AsyncIterator
 from email.mime.text import MIMEText
-from typing import AsyncIterator
 
 from openclaw.connectors.base import BaseConnector, Message
 from openclaw.logging import get_logger
@@ -50,14 +50,14 @@ class GmailConnector(BaseConnector):
                 await loop.run_in_executor(None, self._fetch_unread, loop)
             except asyncio.CancelledError:
                 break
-            except Exception as exc:
+            except (OSError, imaplib.IMAP4.error, UnicodeError, ValueError, TypeError, AttributeError) as exc:
                 logger.warning("Gmail poll error", extra={"error": str(exc)})
             try:
                 await asyncio.wait_for(
                     asyncio.shield(asyncio.sleep(self._poll_interval)),
                     timeout=self._poll_interval,
                 )
-            except (asyncio.TimeoutError, asyncio.CancelledError):
+            except (TimeoutError, asyncio.CancelledError):
                 if not self._running:
                     break
 
@@ -93,13 +93,12 @@ class GmailConnector(BaseConnector):
             try:
                 item = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                 yield item
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 if not self._running:
                     return
 
     async def send(self, chat_id: str | None, text: str) -> None:  # replies disabled
         logger.info("Gmail reply suppressed (auth not configured)", extra={"to": chat_id})
-        return
 
     async def _send_disabled(self, chat_id: str | None, text: str) -> None:
         to = chat_id or self._user

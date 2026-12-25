@@ -23,6 +23,7 @@ install:
 	$(PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip --quiet
 	$(PIP) install -e ".[dev]" --quiet
+	$(PIP) install -r requirements-dev.txt --quiet
 	@echo "✓ installed"
 
 test:
@@ -44,5 +45,5 @@ clean:
 	@echo "✓ cleaned"
 
 lint:
-	@$(VENV)/bin/ruff check src/ tests/ 2>/dev/null || \
-	  echo "ruff not installed — run: pip install ruff"
+	$(VENV)/bin/ruff check src/ tests/ main.py scripts/
+	$(VENV)/bin/ruff check .

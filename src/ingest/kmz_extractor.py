@@ -24,7 +24,7 @@ import os
 import zipfile
 from pathlib import Path
 
-from .errors import ZipSlipError, NoKMLError, MultipleKMLError
+from .errors import MultipleKMLError, NoKMLError, ZipSlipError
 
 logger = logging.getLogger(__name__)
 

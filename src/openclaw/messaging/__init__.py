@@ -1,4 +1,4 @@
-from .notifier import Notifier
 from .config import MessagingConfig
+from .notifier import Notifier
 
-__all__ = ["Notifier", "MessagingConfig"]
+__all__ = ["MessagingConfig", "Notifier"]

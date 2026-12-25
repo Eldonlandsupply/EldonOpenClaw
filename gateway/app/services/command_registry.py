@@ -5,11 +5,15 @@ Arbitrary shell is OFF by default (ENABLE_RAW_SHELL=false).
 
 from __future__ import annotations
 
+import logging
 import os
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
-from typing import Any, Callable, Coroutine, Optional
+from typing import Any
 
 from ..gateway.models import Channel, RiskLevel
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -17,7 +21,7 @@ class CommandEntry:
     action_name: str
     description: str
     risk_level: RiskLevel
-    handler: Optional[Callable[..., Coroutine[Any, Any, str]]] = None
+    handler: Callable[..., Coroutine[Any, Any, str]] | None = None
     allow_channels: list[Channel] = field(default_factory=lambda: [Channel.TELEGRAM, Channel.SMS])
     requires_confirmation: bool = False
     allow_args: bool = False
@@ -29,10 +33,10 @@ class CommandRegistry:
         self._register_builtins()
 
     def _register_builtins(self) -> None:
-        from ..handlers.status_handler import handle_status
-        from ..handlers.task_handler import handle_task
         from ..handlers.agent_handler import handle_create_agent
         from ..handlers.help_handler import handle_help
+        from ..handlers.status_handler import handle_status
+        from ..handlers.task_handler import handle_task
 
         entries = [
             CommandEntry("status", "System health and queue summary", RiskLevel.LOW, handle_status),
@@ -72,7 +76,7 @@ class CommandRegistry:
         for e in entries:
             self._commands[e.action_name] = e
 
-    def get(self, action_name: str) -> Optional[CommandEntry]:
+    def get(self, action_name: str) -> CommandEntry | None:
         # Normalize
         key = action_name.lower().strip().replace(" ", "_")
         return self._commands.get(key)
@@ -99,6 +103,8 @@ class CommandRegistry:
         try:
             return await entry.handler(**kwargs)
         except Exception as exc:
+            # Registered handlers are an open plugin surface.
+            logger.exception("Handler failed for %s", action_name)
             return f"ERROR executing '{action_name}': {exc}"
 
 

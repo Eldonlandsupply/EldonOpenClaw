@@ -18,11 +18,11 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from shapely.geometry import Polygon, MultiPolygon
+from shapely.geometry import MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 
 from .errors import GeometryError
-from .kml_parser import RawFeature, RawPolygon, RawCoordRing
+from .kml_parser import RawCoordRing, RawFeature, RawPolygon
 
 logger = logging.getLogger(__name__)
 

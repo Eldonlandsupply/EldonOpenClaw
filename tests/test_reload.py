@@ -9,8 +9,9 @@ Verifies that:
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
 
 
 def _make_minimal_cfg():
@@ -37,9 +38,9 @@ def _make_minimal_cfg():
 @pytest.mark.asyncio
 async def test_init_events_resets_shutdown():
     """_init_events() must produce fresh, unset events each call."""
-    from src.openclaw.main import _init_events, _shutdown, _reload
     # Manually set both events
     import src.openclaw.main as m
+    from src.openclaw.main import _init_events
     m._shutdown = asyncio.Event()
     m._reload = asyncio.Event()
     m._shutdown.set()

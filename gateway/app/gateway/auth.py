@@ -6,12 +6,11 @@ Unknown senders are rejected immediately.
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from .models import Channel, GatewayRequest
 
 
-def _parse_ids(raw: Optional[str]) -> set[str]:
+def _parse_ids(raw: str | None) -> set[str]:
     if not raw:
         return set()
     return {x.strip() for x in raw.split(",") if x.strip()}
@@ -61,6 +60,4 @@ def authenticate(req: GatewayRequest) -> GatewayRequest:
 
 def is_duplicate(req: GatewayRequest, seen_ids: set[str]) -> bool:
     """Return True if this message_id has been processed before."""
-    if req.message_id and req.message_id in seen_ids:
-        return True
-    return False
+    return bool(req.message_id and req.message_id in seen_ids)

@@ -8,9 +8,8 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..gateway.models import GatewayRequest
 
@@ -27,8 +26,8 @@ def _log_path() -> Path:
 def record(
     req: GatewayRequest,
     result_status: str,
-    error_summary: Optional[str] = None,
-    artifacts_created: Optional[list[str]] = None,
+    error_summary: str | None = None,
+    artifacts_created: list[str] | None = None,
 ) -> None:
     entry: dict[str, Any] = {
         "request_id": req.request_id,

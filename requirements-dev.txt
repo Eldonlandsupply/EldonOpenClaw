@@ -1,0 +1,6 @@
+# Dev / CI tooling. Keep the Ruff pin aligned with pyproject.toml.
+ruff==0.17.8
+shapely>=2.0
+lxml>=5.0
+pytest>=8.0
+pytest-asyncio>=0.23

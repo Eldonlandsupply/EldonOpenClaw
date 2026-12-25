@@ -7,10 +7,9 @@ from __future__ import annotations
 import fnmatch
 import json
 import logging
-import os
 import subprocess
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator, List, Optional
 
 import yaml
 
@@ -28,7 +27,7 @@ def load_config(path: str = "config.yaml") -> dict:
 
 # ── Repo discovery ────────────────────────────────────────────────────────────
 
-def discover_repos(repo_root: str) -> List[Path]:
+def discover_repos(repo_root: str) -> list[Path]:
     root = Path(repo_root).expanduser()
     repos = []
     for item in root.iterdir():
@@ -38,20 +37,20 @@ def discover_repos(repo_root: str) -> List[Path]:
     return repos
 
 
-def get_repo_head(repo: Path) -> Optional[str]:
+def get_repo_head(repo: Path) -> str | None:
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            cwd=repo, capture_output=True, text=True, timeout=5
+            cwd=repo, capture_output=True, text=True, timeout=5, check=False,
         )
         return result.stdout.strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
 # ── File filtering ────────────────────────────────────────────────────────────
 
-def should_index(path: Path, include_exts: List[str], exclude_patterns: List[str]) -> bool:
+def should_index(path: Path, include_exts: list[str], exclude_patterns: list[str]) -> bool:
     # Check extension
     if path.suffix not in include_exts:
         return False
@@ -63,9 +62,7 @@ def should_index(path: Path, include_exts: List[str], exclude_patterns: List[str
                 return False
     # Never index secret files
     name = path.name.lower()
-    if name in (".env", "secrets.yaml", "secrets.json"):
-        return False
-    return True
+    return name not in (".env", "secrets.yaml", "secrets.json")
 
 
 def iter_repo_files(repo: Path, cfg: dict) -> Generator[Path, None, None]:
@@ -78,7 +75,7 @@ def iter_repo_files(repo: Path, cfg: dict) -> Generator[Path, None, None]:
 
 # ── Chunking ──────────────────────────────────────────────────────────────────
 
-def chunk_python(content: str, file_path: str) -> List[dict]:
+def chunk_python(content: str, file_path: str) -> list[dict]:
     """Split Python into function/class blocks, fall back to sliding window."""
     import ast
     chunks = []
@@ -103,7 +100,7 @@ def chunk_python(content: str, file_path: str) -> List[dict]:
     return chunks
 
 
-def _sliding_window(content: str, file_path: str, size: int = 60, overlap: int = 10) -> List[dict]:
+def _sliding_window(content: str, file_path: str, size: int = 60, overlap: int = 10) -> list[dict]:
     lines = content.splitlines()
     chunks = []
     i = 0
@@ -118,11 +115,11 @@ def _sliding_window(content: str, file_path: str, size: int = 60, overlap: int =
     return chunks
 
 
-def chunk_markdown(content: str) -> List[dict]:
+def chunk_markdown(content: str) -> list[dict]:
     """Split markdown by headings."""
     sections = []
     current_heading = "intro"
-    current_lines: List[str] = []
+    current_lines: list[str] = []
 
     for line in content.splitlines():
         if line.startswith("#"):
@@ -139,7 +136,7 @@ def chunk_markdown(content: str) -> List[dict]:
     return sections or [{"function": None, "content": content, "start_line": 1}]
 
 
-def chunk_file(path: Path, content: str) -> List[dict]:
+def chunk_file(path: Path, content: str) -> list[dict]:
     ext = path.suffix.lower()
     if ext == ".py":
         return chunk_python(content, str(path))
@@ -176,7 +173,7 @@ class ChromaStore:
     def __init__(self, collection):
         self.collection = collection
 
-    def upsert(self, ids: List[str], embeddings, metadatas: List[dict], documents: List[str]):
+    def upsert(self, ids: list[str], embeddings, metadatas: list[dict], documents: list[str]):
         self.collection.upsert(
             ids=ids,
             embeddings=embeddings.tolist(),
@@ -195,7 +192,7 @@ class ChromaStore:
     def get_existing_ids(self) -> set:
         try:
             return set(self.collection.get()["ids"])
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return set()
 
     def delete_by_prefix(self, prefix: str):
@@ -204,8 +201,8 @@ class ChromaStore:
             to_delete = [i for i in all_ids if i.startswith(prefix)]
             if to_delete:
                 self.collection.delete(ids=to_delete)
-        except Exception:
-            pass
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            logger.warning(f"Failed to delete vectors with prefix {prefix}: {exc}")
 
 
 class FaissStore:
@@ -307,7 +304,8 @@ def index_repos(cfg: dict, force: bool = False):
 
             try:
                 content = file_path.read_text(encoding="utf-8", errors="ignore")
-            except Exception:
+            except OSError as exc:
+                logger.warning(f"Skipping unreadable file {file_path}: {exc}")
                 continue
 
             content_hash = text_hash(content)
@@ -323,7 +321,7 @@ def index_repos(cfg: dict, force: bool = False):
             texts = [c["content"] for c in chunks]
             try:
                 embeddings = embed_texts(texts, cfg)
-            except Exception as e:
+            except (OSError, RuntimeError, ValueError, TypeError, ImportError, KeyError) as e:
                 logger.warning(f"Embedding failed for {file_path}: {e}")
                 continue
 

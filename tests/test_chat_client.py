@@ -4,8 +4,9 @@ system prompt loading, echo mode.
 """
 from __future__ import annotations
 
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 
 
 def make_cfg(provider="none", model="test-model", system_prompt=None, rate_limit=60):
@@ -35,7 +36,7 @@ async def test_echo_mode_no_api_call():
 # ── System prompt ─────────────────────────────────────────────────────────
 
 def test_default_system_prompt_loaded():
-    from src.openclaw.chat.client import ChatClient, _DEFAULT_SYSTEM_PROMPT
+    from src.openclaw.chat.client import _DEFAULT_SYSTEM_PROMPT, ChatClient
     client = ChatClient(make_cfg())
     assert client._system_prompt == _DEFAULT_SYSTEM_PROMPT
     assert "OpenClaw" in client._system_prompt
@@ -82,6 +83,7 @@ def test_normal_message_not_blocked():
 @pytest.mark.asyncio
 async def test_rate_limit_enforced():
     import time
+
     from src.openclaw.chat.client import ChatClient
     client = ChatClient(make_cfg(provider="openrouter", rate_limit=2))
     client._api_key = "fake"
@@ -125,8 +127,9 @@ async def test_reset_clears_history():
 @pytest.mark.asyncio
 async def test_retry_on_connection_error():
     """ChatClient must retry on ClientConnectorError and succeed on second attempt."""
+    from unittest.mock import patch
+
     import aiohttp
-    from unittest.mock import patch, AsyncMock
     from src.openclaw.chat.client import ChatClient
 
     client = ChatClient(make_cfg(provider="xai"))
@@ -153,6 +156,7 @@ async def test_retry_on_connection_error():
 async def test_no_retry_on_4xx():
     """ChatClient must NOT retry on 4xx errors (auth/config issue)."""
     from unittest.mock import patch
+
     from src.openclaw.chat.client import ChatClient
 
     client = ChatClient(make_cfg(provider="xai"))
@@ -176,8 +180,9 @@ async def test_no_retry_on_4xx():
 @pytest.mark.asyncio
 async def test_retry_exhausted_returns_error():
     """After all retries fail, chat() must return an error string, not raise."""
-    import aiohttp
     from unittest.mock import patch
+
+    import aiohttp
     from src.openclaw.chat.client import ChatClient
 
     client = ChatClient(make_cfg(provider="xai"))

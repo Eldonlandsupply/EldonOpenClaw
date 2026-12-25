@@ -4,9 +4,9 @@ Tests for ActionRegistry risk-score and execution_mode enforcement.
 from __future__ import annotations
 
 import logging
-import pytest
 from unittest.mock import patch
 
+import pytest
 
 FAKE_META = {
     "auto_high_risk": {
@@ -35,8 +35,8 @@ FAKE_META = {
 @pytest.fixture
 def registry_with_meta():
     with patch("src.openclaw.actions.registry._load_allowlist_meta", return_value=FAKE_META):
-        from src.openclaw.actions.registry import ActionRegistry
         from src.openclaw.actions.base import ActionResult, BaseAction
+        from src.openclaw.actions.registry import ActionRegistry
 
         class StubAction(BaseAction):
             def __init__(self, name_):
@@ -91,10 +91,12 @@ async def test_unknown_action_no_meta_still_works(registry_with_meta):
 
 def test_startup_warns_unimplemented(caplog):
     """Registry emits a WARNING listing unregistered-but-allowlisted action names."""
-    with patch("src.openclaw.actions.registry._load_allowlist_meta", return_value={}):
+    with (
+        patch("src.openclaw.actions.registry._load_allowlist_meta", return_value={}),
+        caplog.at_level(logging.WARNING),
+    ):
         # Capture at root level — logger name varies by PYTHONPATH at import time
-        with caplog.at_level(logging.WARNING):
-            from src.openclaw.actions.registry import ActionRegistry
-            ActionRegistry(allowlist=["nonexistent_action"], dry_run=True)
+        from src.openclaw.actions.registry import ActionRegistry
+        ActionRegistry(allowlist=["nonexistent_action"], dry_run=True)
 
     assert "nonexistent_action" in caplog.text

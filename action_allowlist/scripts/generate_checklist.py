@@ -1,8 +1,12 @@
+#!/usr/bin/env python3
 """generate_checklist.py — auto-generate checklist items for incomplete actions."""
 from __future__ import annotations
-import json, uuid
-from datetime import datetime, timezone
+
+import json
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
+
 
 def needs_checklist(action: dict) -> list:
     items = []
@@ -17,7 +21,7 @@ def needs_checklist(action: dict) -> list:
             "assigned_to": action.get("owner","unassigned"),
             "blocker_type": None,
             "blocker_description": None,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "due_date": None,
             "dependency_ids": [],
             "resolution_notes": None,

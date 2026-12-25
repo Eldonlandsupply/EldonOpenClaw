@@ -29,7 +29,7 @@ from pathlib import Path
 
 from .errors import IngestError
 from .geometry_validator import ValidatedFeature, validate_features
-from .kml_parser import parse_kml, DEFAULT_ALLOWED_GEOM
+from .kml_parser import DEFAULT_ALLOWED_GEOM, parse_kml
 from .kmz_extractor import extract_kmz
 
 logger = logging.getLogger(__name__)

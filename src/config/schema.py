@@ -10,9 +10,7 @@ DO NOT use this for new code. The live runtime uses openclaw.config.AppConfig.
 """
 from __future__ import annotations
 
-from typing import Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
-
 
 PLACEHOLDER_VALUES = {"YOUR_CHAT_MODEL", "YOUR_EMBED_MODEL", "CHANGE_ME", "TODO"}
 
@@ -38,8 +36,8 @@ class AppConfig(BaseModel):
 class LLMConfig(BaseModel):
     provider: str = Field(default="none")
     chat_model: str = Field(..., min_length=1)
-    embedding_model: Optional[str] = Field(default=None)
-    base_url: Optional[str] = Field(default=None)
+    embedding_model: str | None = Field(default=None)
+    base_url: str | None = Field(default=None)
 
     @field_validator("provider")
     @classmethod
@@ -63,7 +61,7 @@ class LLMConfig(BaseModel):
 
     @field_validator("embedding_model")
     @classmethod
-    def validate_embedding_model(cls, v: Optional[str]) -> Optional[str]:
+    def validate_embedding_model(cls, v: str | None) -> str | None:
         if v is None:
             return None
         vv = v.strip()
@@ -77,7 +75,7 @@ class LLMConfig(BaseModel):
 
     @field_validator("base_url")
     @classmethod
-    def validate_base_url(cls, v: Optional[str]) -> Optional[str]:
+    def validate_base_url(cls, v: str | None) -> str | None:
         if v is None:
             return None
         vv = v.strip()
@@ -119,11 +117,10 @@ class Settings(BaseModel):
     connectors: ConnectorsConfig = Field(default_factory=ConnectorsConfig)
 
     @model_validator(mode="after")
-    def cross_field_gates(self) -> "Settings":
-        if self.memory.enabled:
-            if not self.llm.embedding_model:
-                raise ValueError(
-                    "Memory is enabled but llm.embedding_model is not set. "
-                    "Set YOUR_EMBED_MODEL (example: text-embedding-3-small) or disable memory."
-                )
+    def cross_field_gates(self) -> Settings:
+        if self.memory.enabled and not self.llm.embedding_model:
+            raise ValueError(
+                "Memory is enabled but llm.embedding_model is not set. "
+                "Set YOUR_EMBED_MODEL (example: text-embedding-3-small) or disable memory."
+            )
         return self
