@@ -7,14 +7,14 @@ from src.openclaw.messaging.templates import render
 RECIPIENT = "+15555555555"
 
 def make_config(**overrides):
-    defaults = dict(
-        enabled=True,
-        provider="log_only",
-        allowed_recipients=[RECIPIENT],
-        rate_limit_per_hour=10,
-        dedup_window_minutes=15,
-        kill_switch=False,
-    )
+    defaults = {
+        "enabled": True,
+        "provider": "log_only",
+        "allowed_recipients": [RECIPIENT],
+        "rate_limit_per_hour": 10,
+        "dedup_window_minutes": 15,
+        "kill_switch": False,
+    }
     defaults.update(overrides)
     return MessagingConfig(**defaults)
 
@@ -31,7 +31,7 @@ def test_render_unknown_template():
 
 def test_policy_allows_valid():
     p = MessagePolicy(make_config())
-    ok, reason = p.allow(RECIPIENT, "hello")
+    ok, _reason = p.allow(RECIPIENT, "hello")
     assert ok
 
 def test_policy_blocks_kill_switch():

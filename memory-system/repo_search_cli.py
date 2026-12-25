@@ -17,7 +17,6 @@ from pathlib import Path
 # Allow running from any directory
 sys.path.insert(0, str(Path(__file__).parent))
 
-from memory_query_engine import search_repo_memory
 
 
 def main():
@@ -38,12 +37,12 @@ def main():
     query = " ".join(args.query)
 
     try:
-        from repo_indexer import load_config
         from memory_query_engine import memory_search
+        from repo_indexer import load_config
         cfg = load_config(args.config)
         cfg["top_k"] = args.top
         results = memory_search(query, cfg)
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TypeError, ImportError, KeyError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 

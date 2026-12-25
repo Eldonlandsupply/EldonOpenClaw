@@ -18,7 +18,7 @@ _repo_src  = _repo_root / "src"
 if str(_repo_src) not in sys.path:
     sys.path.insert(0, str(_repo_src))
 
-from openclaw.config import AppConfig  # noqa: E402
+from openclaw.config import AppConfig
 
 
 def main() -> None:

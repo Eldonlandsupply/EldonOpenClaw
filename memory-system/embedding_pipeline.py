@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-from typing import List
 
 import numpy as np
 
@@ -17,8 +16,9 @@ logger = logging.getLogger(__name__)
 
 # ── OpenAI-compatible (OpenRouter) ────────────────────────────────────────────
 
-def _embed_openai(texts: List[str], cfg: dict) -> np.ndarray:
-    import httpx, json
+def _embed_openai(texts: list[str], cfg: dict) -> np.ndarray:
+
+    import httpx
 
     api_key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
     if not api_key:
@@ -49,7 +49,7 @@ def _embed_openai(texts: List[str], cfg: dict) -> np.ndarray:
 
 # ── sentence-transformers ──────────────────────────────────────────────────────
 
-def _embed_st(texts: List[str], cfg: dict) -> np.ndarray:
+def _embed_st(texts: list[str], cfg: dict) -> np.ndarray:
     from sentence_transformers import SentenceTransformer
 
     model_name = cfg.get("st_model", "all-MiniLM-L6-v2")
@@ -62,10 +62,10 @@ def _embed_st(texts: List[str], cfg: dict) -> np.ndarray:
 
 _tfidf_vectorizer = None
 _tfidf_matrix = None
-_tfidf_texts: List[str] = []
+_tfidf_texts: list[str] = []
 
 
-def _embed_tfidf(texts: List[str], cfg: dict) -> np.ndarray:
+def _embed_tfidf(texts: list[str], cfg: dict) -> np.ndarray:
     """Fit or update a TF-IDF vectorizer and return dense vectors."""
     global _tfidf_vectorizer, _tfidf_matrix, _tfidf_texts
 
@@ -85,7 +85,7 @@ def _embed_tfidf(texts: List[str], cfg: dict) -> np.ndarray:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def embed_texts(texts: List[str], cfg: dict) -> np.ndarray:
+def embed_texts(texts: list[str], cfg: dict) -> np.ndarray:
     """Embed a list of texts using the best available backend."""
     backends = cfg.get("embedding_backends", ["openai", "sentence_transformers", "tfidf"])
 
@@ -100,7 +100,7 @@ def embed_texts(texts: List[str], cfg: dict) -> np.ndarray:
             elif backend == "tfidf":
                 logger.debug("Falling back to TF-IDF ...")
                 return _embed_tfidf(texts, cfg)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TypeError, ImportError, KeyError) as e:
             logger.warning(f"Backend '{backend}' failed: {e}")
 
     raise RuntimeError("All embedding backends failed")

@@ -4,14 +4,15 @@ Extended action tests: HelpAction, list_registered, list_allowed, custom registe
 """
 from __future__ import annotations
 
-import pytest
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from openclaw.actions.registry import ActionRegistry
 from openclaw.actions.base import ActionResult, BaseAction
+from openclaw.actions.registry import ActionRegistry
 
 
 class UppercaseAction(BaseAction):

@@ -9,7 +9,7 @@ preventing orphaned tasks and post-close session access errors.
 from __future__ import annotations
 
 import asyncio
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 import aiohttp
 
@@ -77,7 +77,7 @@ class TelegramConnector(BaseConnector):
                     await self._queue.put(Message(text=text, source="telegram", chat_id=str(chat_id)))
             except asyncio.CancelledError:
                 break
-            except Exception as exc:
+            except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, KeyError, TypeError, ValueError, AttributeError) as exc:
                 logger.warning("Telegram poll error", extra={"error": str(exc)})
                 await asyncio.sleep(5)
 
@@ -86,7 +86,7 @@ class TelegramConnector(BaseConnector):
             try:
                 item = await asyncio.wait_for(self._queue.get(), timeout=1.0)
                 yield item
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 if not self._running:
                     return
 
@@ -101,7 +101,7 @@ class TelegramConnector(BaseConnector):
                 if resp.status != 200:
                     body = await resp.text()
                     logger.warning("Telegram sendMessage failed", extra={"status": resp.status, "body": body})
-        except Exception as exc:
+        except (aiohttp.ClientError, TimeoutError, OSError, RuntimeError, ValueError, TypeError) as exc:
             logger.warning("Telegram send error", extra={"error": str(exc)})
 
     async def stop(self) -> None:

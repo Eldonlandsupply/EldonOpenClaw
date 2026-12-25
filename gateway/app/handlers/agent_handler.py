@@ -8,12 +8,11 @@ from __future__ import annotations
 import os
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
-
 
 AGENTS_DIR = os.getenv("AGENTS_DIR", "./agents")
 
@@ -63,7 +62,7 @@ async def handle_create_agent(description: str = "", **kwargs: Any) -> str:
         "id": agent_id,
         "name": slug,
         "purpose": description,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "trigger": inferred["trigger"],
         "inputs": ["text"],
         "outputs": ["text", "event_log"],

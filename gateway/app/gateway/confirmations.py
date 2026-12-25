@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import secrets
 import string
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 _TTL_SECONDS = 120  # tokens expire in 2 minutes
 
@@ -51,7 +49,7 @@ class ConfirmationStore:
         request_id: str,
     ) -> str:
         token = self._generate_token(action_name)
-        expires_at = datetime.now(timezone.utc) + timedelta(seconds=_TTL_SECONDS)
+        expires_at = datetime.now(UTC) + timedelta(seconds=_TTL_SECONDS)
         self._store[token] = PendingConfirmation(
             token=token,
             sender_id=sender_id,
@@ -64,7 +62,7 @@ class ConfirmationStore:
         )
         return token
 
-    def resolve(self, token: str, sender_id: str) -> Optional[PendingConfirmation]:
+    def resolve(self, token: str, sender_id: str) -> PendingConfirmation | None:
         """
         Returns the PendingConfirmation if valid, marks it used.
         Returns None if not found, expired, already used, or sender mismatch.
@@ -76,14 +74,14 @@ class ConfirmationStore:
             return None
         if pending.sender_id != sender_id:
             return None
-        if datetime.now(timezone.utc) > pending.expires_at:
+        if datetime.now(UTC) > pending.expires_at:
             return None
         pending.used = True
         return pending
 
     def purge_expired(self) -> int:
         """Remove expired entries. Call periodically."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired = [t for t, p in self._store.items() if now > p.expires_at]
         for t in expired:
             del self._store[t]

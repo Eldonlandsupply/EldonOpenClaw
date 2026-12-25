@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from openclaw.connectors.base import BaseConnector, Message
 from openclaw.logging import get_logger
@@ -65,7 +65,7 @@ class CLIConnector(BaseConnector):
                 return
             yield item
 
-    async def send(self, chat_id: str | None, text: str) -> None:  # noqa: ARG002
+    async def send(self, chat_id: str | None, text: str) -> None:
         print(f"[openclaw] {text}")
 
     async def stop(self) -> None:

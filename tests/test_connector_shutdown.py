@@ -13,10 +13,9 @@ Tests added 2026-03-17 as regression coverage for the fix in:
 """
 from __future__ import annotations
 
-import asyncio
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
+import pytest
 
 # ── TelegramConnector ─────────────────────────────────────────────────────
 

@@ -4,9 +4,6 @@ memory_query_engine.py — query the semantic index.
 from __future__ import annotations
 
 import logging
-from typing import List, Optional
-
-import yaml
 
 from embedding_pipeline import embed_texts
 from repo_indexer import get_vector_store, load_config
@@ -14,7 +11,7 @@ from repo_indexer import get_vector_store, load_config
 logger = logging.getLogger(__name__)
 
 
-def memory_search(query: str, cfg: dict, top_k: Optional[int] = None) -> List[dict]:
+def memory_search(query: str, cfg: dict, top_k: int | None = None) -> list[dict]:
     """
     Convert query to embedding, search vector store, return ranked results.
 
@@ -37,7 +34,7 @@ def memory_search(query: str, cfg: dict, top_k: Optional[int] = None) -> List[di
 
     try:
         embeddings = embed_texts([query], cfg)
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TypeError, ImportError, KeyError) as e:
         logger.error(f"Embedding query failed: {e}")
         return []
 
@@ -45,12 +42,11 @@ def memory_search(query: str, cfg: dict, top_k: Optional[int] = None) -> List[di
     results = store.query(query_vec, top_k=k)
 
     output = []
-    ids = results.get("ids", [[]])[0]
     docs = results.get("documents", [[]])[0]
     metas = results.get("metadatas", [[]])[0]
     dists = results.get("distances", [[]])[0]
 
-    for i, (doc, meta, dist) in enumerate(zip(docs, metas, dists)):
+    for doc, meta, dist in zip(docs, metas, dists):
         # Chroma cosine distance is 0=identical, 2=opposite
         # Convert to similarity score 0–1
         score = round(1 - (float(dist) / 2), 4)
@@ -70,7 +66,7 @@ def memory_search(query: str, cfg: dict, top_k: Optional[int] = None) -> List[di
     return output
 
 
-def search_repo_memory(query: str, config_path: str = "config.yaml") -> List[dict]:
+def search_repo_memory(query: str, config_path: str = "config.yaml") -> list[dict]:
     """Public callable for OpenClaw agents."""
     cfg = load_config(config_path)
     return memory_search(query, cfg)

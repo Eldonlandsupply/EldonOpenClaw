@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
-from typing import Optional
 
 from ..gateway.models import AttachmentMeta
 
@@ -35,9 +34,8 @@ def validate_attachment(meta: AttachmentMeta) -> tuple[bool, str]:
     if meta.size_bytes and meta.size_bytes > MAX_SIZE_BYTES:
         return False, f"File too large: {meta.size_bytes} bytes (max {MAX_SIZE_BYTES})"
 
-    if meta.mime_type:
-        if not any(meta.mime_type.startswith(p) for p in ALLOWED_MIME_PREFIXES):
-            return False, f"Mime type not allowed: {meta.mime_type}"
+    if meta.mime_type and not any(meta.mime_type.startswith(p) for p in ALLOWED_MIME_PREFIXES):
+        return False, f"Mime type not allowed: {meta.mime_type}"
 
     return True, "ok"
 
@@ -49,7 +47,7 @@ def get_attachment_path(meta: AttachmentMeta) -> Path:
     return attachments_dir / safe_name
 
 
-async def process_attachment(meta: AttachmentMeta, raw_bytes: Optional[bytes] = None) -> dict:
+async def process_attachment(meta: AttachmentMeta, raw_bytes: bytes | None = None) -> dict:
     """
     Validate and save an attachment.
     Returns a record dict for the audit log.

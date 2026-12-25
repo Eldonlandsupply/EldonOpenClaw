@@ -5,10 +5,9 @@ Status handler: returns concise system health for message channels.
 from __future__ import annotations
 
 import asyncio
-import os
 import platform
 import socket
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -90,13 +89,13 @@ def _temperature() -> str:
 
 async def _internet_reachable() -> bool:
     try:
-        reader, writer = await asyncio.wait_for(
+        _reader, writer = await asyncio.wait_for(
             asyncio.open_connection("8.8.8.8", 53), timeout=2
         )
         writer.close()
         await writer.wait_closed()
         return True
-    except (OSError, asyncio.TimeoutError):
+    except (TimeoutError, OSError):
         return False
 
 
@@ -111,6 +110,6 @@ async def handle_status(**kwargs: Any) -> str:
         f"Disk: {_disk()}",
         f"Temp: {_temperature()}",
         f"Internet: {'✓' if internet else '✗'}",
-        f"Time (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')}",
+        f"Time (UTC): {datetime.now(UTC).strftime('%Y-%m-%d %H:%M')}",
     ]
     return "\n".join(lines)

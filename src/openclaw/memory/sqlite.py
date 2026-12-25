@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from openclaw.logging import get_logger
 
@@ -19,7 +18,7 @@ _EVENT_LOG_MAX_ROWS = 10_000
 _EVENT_LOG_TRIM_TO = 8_000
 
 
-def _require_init(conn: Optional[sqlite3.Connection]) -> sqlite3.Connection:
+def _require_init(conn: sqlite3.Connection | None) -> sqlite3.Connection:
     if conn is None:
         raise RuntimeError(
             "SQLiteMemory.init() has not been called. "
@@ -31,7 +30,7 @@ def _require_init(conn: Optional[sqlite3.Connection]) -> sqlite3.Connection:
 class SQLiteMemory:
     def __init__(self, db_path: str = "./data/openclaw.db") -> None:
         self._path = db_path
-        self._conn: Optional[sqlite3.Connection] = None
+        self._conn: sqlite3.Connection | None = None
         self._event_count = 0
 
     async def init(self) -> None:
@@ -77,7 +76,7 @@ class SQLiteMemory:
     # ── KV store ──────────────────────────────────────────────────────────
 
     async def set(self, key: str, value: str) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         await asyncio.to_thread(self._sync_set, key, value, now)
 
     def _sync_set(self, key: str, value: str, now: str) -> None:
@@ -88,10 +87,10 @@ class SQLiteMemory:
         )
         conn.commit()
 
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         return await asyncio.to_thread(self._sync_get, key)
 
-    def _sync_get(self, key: str) -> Optional[str]:
+    def _sync_get(self, key: str) -> str | None:
         conn = _require_init(self._conn)
         row = conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
         return row[0] if row else None
@@ -122,7 +121,7 @@ class SQLiteMemory:
     # ── Event log ─────────────────────────────────────────────────────────
 
     async def log_event(self, source: str, action: str, content: str) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         await asyncio.to_thread(self._sync_log, now, source, action, content)
 
     def _sync_log(self, now: str, source: str, action: str, content: str) -> None:

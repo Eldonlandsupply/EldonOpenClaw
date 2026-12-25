@@ -5,8 +5,6 @@ All offline — no network, no Telegram, no Twilio.
 
 from __future__ import annotations
 
-import asyncio
-import os
 import sys
 from pathlib import Path
 
@@ -15,13 +13,13 @@ import pytest
 # Ensure app is importable
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.gateway.models import Channel, GatewayRequest, Intent, RiskLevel
+from datetime import UTC
+
 from app.gateway.auth import authenticate
+from app.gateway.confirmations import ConfirmationStore
+from app.gateway.models import Channel, GatewayRequest, Intent, RiskLevel
 from app.gateway.risk import classify_risk
 from app.gateway.router import route
-from app.gateway.confirmations import ConfirmationStore
-from app.gateway.responses import format_response, format_rejection
-
 
 # ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -173,7 +171,7 @@ def test_confirmation_token_used_once():
 
 
 def test_expired_token_rejected():
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     store = ConfirmationStore()
     token = store.create(
         sender_id="111",
@@ -184,7 +182,7 @@ def test_expired_token_rejected():
         request_id="req-4",
     )
     # manually expire it
-    store._store[token].expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    store._store[token].expires_at = datetime.now(UTC) - timedelta(seconds=1)
     pending = store.resolve(token, "111")
     assert pending is None
 

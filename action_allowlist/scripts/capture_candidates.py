@@ -1,8 +1,13 @@
+#!/usr/bin/env python3
 """capture_candidates.py — append a new candidate action to the backlog."""
 from __future__ import annotations
-import json, sys, uuid
-from datetime import datetime, timezone
+
+import json
+import sys
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
+
 
 def capture(name: str, description: str, category: str = "admin_elimination", source: str = "manual"):
     root = Path(__file__).parent.parent
@@ -14,7 +19,7 @@ def capture(name: str, description: str, category: str = "admin_elimination", so
         "action_description": description,
         "suggested_category": category,
         "source": source,
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": datetime.now(UTC).isoformat(),
         "status": "backlog",
         "notes": "",
     }

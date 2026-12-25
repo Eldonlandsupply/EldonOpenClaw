@@ -5,19 +5,19 @@ Orchestrates: auth → dedupe → route → risk → confirm/execute → audit.
 
 from __future__ import annotations
 
-from typing import Optional
-
+from ..services import audit_log
+from ..services.command_registry import get_registry
 from .auth import authenticate, is_duplicate
 from .confirmations import get_store
 from .models import (
-    AttachmentMeta, Channel, GatewayRequest, Intent,
-    RequestStatus, RiskLevel,
+    GatewayRequest,
+    Intent,
+    RequestStatus,
+    RiskLevel,
 )
 from .responses import format_error, format_rejection, format_response
 from .risk import classify_risk
 from .router import route
-from ..services import audit_log
-from ..services.command_registry import get_registry
 
 # In-memory dedupe set (bounded by restart)
 _seen_message_ids: set[str] = set()

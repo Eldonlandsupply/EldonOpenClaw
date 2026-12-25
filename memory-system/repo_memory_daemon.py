@@ -4,14 +4,10 @@ repo_memory_daemon.py — watches repos and keeps the index up to date.
 from __future__ import annotations
 
 import logging
-import os
 import signal
 import subprocess
 import sys
 import time
-from pathlib import Path
-
-import yaml
 
 from repo_indexer import discover_repos, index_repos, load_config
 
@@ -44,10 +40,11 @@ def pull_repos(cfg: dict):
                 capture_output=True,
                 text=True,
                 timeout=30,
+                check=False,
             )
             if "Already up to date" not in result.stdout:
                 logger.info(f"Pulled updates for {repo.name}: {result.stdout.strip()}")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             logger.warning(f"git pull failed for {repo.name}: {e}")
 
 
@@ -63,7 +60,7 @@ def main():
     try:
         n = index_repos(cfg)
         logger.info(f"Initial index complete: {n} chunks")
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError) as e:
         logger.error(f"Initial index failed: {e}")
 
     while _running:
@@ -79,14 +76,14 @@ def main():
         logger.info("Pulling repos...")
         try:
             pull_repos(cfg)
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as e:
             logger.warning(f"Pull phase error: {e}")
 
         logger.info("Running incremental index update...")
         try:
             n = index_repos(cfg)
             logger.info(f"Incremental update complete: {n} new/changed chunks")
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as e:
             logger.error(f"Index update failed: {e}")
 
     logger.info("Daemon stopped cleanly")

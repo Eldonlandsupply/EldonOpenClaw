@@ -19,8 +19,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from aiohttp import web
 
@@ -30,7 +29,7 @@ from openclaw.logging import get_logger
 logger = get_logger(__name__)
 
 _start_time:        float             = time.monotonic()
-_last_tick:         Optional[str]     = None
+_last_tick:         str | None     = None
 _degraded:          bool              = False
 _degraded_reason:   str               = ""
 _max_stale_seconds: int               = 60
@@ -54,7 +53,7 @@ def reset_health() -> None:
 
 def record_tick() -> None:
     global _last_tick
-    _last_tick = datetime.now(timezone.utc).isoformat()
+    _last_tick = datetime.now(UTC).isoformat()
 
 
 def mark_degraded(reason: str = "") -> None:
@@ -75,8 +74,8 @@ def record_connector_degraded(name: str) -> None:
 def _compute_status() -> tuple[str, int]:
     stale = False
     if _last_tick is not None:
-        last = datetime.fromisoformat(_last_tick.replace("Z", "+00:00"))
-        age  = (datetime.now(timezone.utc) - last).total_seconds()
+        last = datetime.fromisoformat(_last_tick)
+        age  = (datetime.now(UTC) - last).total_seconds()
         if age > _max_stale_seconds:
             stale = True
     any_connector_degraded = any(v == "degraded" for v in _connector_status.values())

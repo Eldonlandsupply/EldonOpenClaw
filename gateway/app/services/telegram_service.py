@@ -7,7 +7,7 @@ Requires python-telegram-bot>=20.0 OR falls back to raw aiohttp.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import Any
 
 import aiohttp
 
@@ -31,10 +31,12 @@ async def send_message(chat_id: str | int, text: str, parse_mode: str = "HTML") 
         "parse_mode": parse_mode,
     }
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                return resp.status == 200
-    except Exception:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp,
+        ):
+            return resp.status == 200
+    except (aiohttp.ClientError, TimeoutError, OSError):
         return False
 
 
@@ -44,19 +46,20 @@ async def set_webhook(webhook_url: str, secret_token: str | None = None) -> dict
     payload: dict[str, Any] = {"url": webhook_url}
     if secret_token:
         payload["secret_token"] = secret_token
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, json=payload) as resp:
-            return await resp.json()
+    async with (
+        aiohttp.ClientSession() as session,
+        session.post(url, json=payload) as resp,
+    ):
+        return await resp.json()
 
 
 async def get_webhook_info() -> dict:
     url = f"{_BASE}/getWebhookInfo"
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as resp:
-            return await resp.json()
+    async with aiohttp.ClientSession() as session, session.get(url) as resp:
+        return await resp.json()
 
 
-def normalize_update(update: dict) -> Optional[dict]:
+def normalize_update(update: dict) -> dict | None:
     """
     Extract (sender_id, chat_id, message_id, text, attachments) from a Telegram Update dict.
     Returns None if update has no parseable message.

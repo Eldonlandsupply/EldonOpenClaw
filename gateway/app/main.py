@@ -8,18 +8,16 @@ Endpoints:
 
 from __future__ import annotations
 
-import hashlib
 import hmac
 import json
 import logging
 import os
-from typing import Any
 
 from aiohttp import web
 
 from .gateway.models import AttachmentMeta, Channel, GatewayRequest
 from .gateway.pipeline import process
-from .services import telegram_service, sms_service
+from .services import sms_service, telegram_service
 
 logger = logging.getLogger("gateway")
 
@@ -72,7 +70,7 @@ async def telegram_webhook(request: web.Request) -> web.Response:
         attachments=[AttachmentMeta(**a) for a in normalized["attachments"]],
     )
 
-    reply, updated_req = await process(req)
+    reply, _updated_req = await process(req)
     if reply:
         await telegram_service.send_message(req.chat_id, reply)
 

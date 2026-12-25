@@ -6,14 +6,15 @@ Sends and parses inbound SMS.
 from __future__ import annotations
 
 import os
-from typing import Optional
+
+import aiohttp
 
 _ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
 _AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
 _FROM_NUMBER = os.getenv("TWILIO_PHONE_NUMBER", "")
 
 
-def parse_inbound(form_data: dict) -> Optional[dict]:
+def parse_inbound(form_data: dict) -> dict | None:
     """Parse Twilio inbound webhook form payload."""
     sender = form_data.get("From", "")
     body = form_data.get("Body", "")
@@ -42,14 +43,15 @@ async def send_message(to: str, body: str) -> bool:
     body = body[:1600]
 
     try:
-        import aiohttp
         url = f"https://api.twilio.com/2010-04-01/Accounts/{_ACCOUNT_SID}/Messages.json"
         data = {"To": to, "From": _FROM_NUMBER, "Body": body}
         auth = aiohttp.BasicAuth(_ACCOUNT_SID, _AUTH_TOKEN)
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, data=data, auth=auth, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                return resp.status in (200, 201)
-    except Exception:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(url, data=data, auth=auth, timeout=aiohttp.ClientTimeout(total=10)) as resp,
+        ):
+            return resp.status in (200, 201)
+    except (aiohttp.ClientError, TimeoutError, OSError):
         return False
 
 

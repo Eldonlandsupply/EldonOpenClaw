@@ -6,7 +6,6 @@ not read directly from env here, to keep secret handling centralized.
 from __future__ import annotations
 
 import os
-from typing import List, Optional
 
 from pydantic import BaseModel, model_validator
 
@@ -15,20 +14,20 @@ class MessagingConfig(BaseModel):
     enabled: bool = False
     # provider: log_only | gmail | imessage
     provider: str = "log_only"
-    allowed_recipients: List[str] = []
+    allowed_recipients: list[str] = []
     rate_limit_per_hour: int = 10
     dedup_window_minutes: int = 15
     kill_switch: bool = False
 
     # iMessage
-    from_handle: Optional[str] = None
+    from_handle: str | None = None
 
     # Gmail — populated by the runtime from AppConfig.secrets
-    gmail_user: Optional[str] = None
-    gmail_app_password: Optional[str] = None
+    gmail_user: str | None = None
+    gmail_app_password: str | None = None
 
     @classmethod
-    def from_env(cls) -> "MessagingConfig":
+    def from_env(cls) -> MessagingConfig:
         """
         Build from environment variables.
         Supports both MESSAGING_* and legacy IMESSAGE_* prefixes.
@@ -66,7 +65,7 @@ class MessagingConfig(BaseModel):
         )
 
     @model_validator(mode="after")
-    def check_provider_requirements(self) -> "MessagingConfig":
+    def check_provider_requirements(self) -> MessagingConfig:
         if self.provider == "imessage" and not self.from_handle:
             raise ValueError("IMESSAGE_FROM_HANDLE must be set when provider=imessage")
         return self

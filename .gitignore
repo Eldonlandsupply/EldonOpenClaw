@@ -39,4 +39,5 @@ logs/*.log
 .pytest_cache/
 .coverage
 htmlcov/
+.ruff_cache/
 

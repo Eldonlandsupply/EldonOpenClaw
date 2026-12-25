@@ -25,7 +25,7 @@ class Notifier:
         self.provider = build_provider(config)
 
     @classmethod
-    def from_config(cls, config: MessagingConfig | None = None) -> "Notifier":
+    def from_config(cls, config: MessagingConfig | None = None) -> Notifier:
         if config is None:
             config = MessagingConfig.from_env()
         return cls(config)

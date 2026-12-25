@@ -65,9 +65,7 @@ def classify_risk(req: GatewayRequest) -> GatewayRequest:
     # Intent-based fallback
     if req.intent == Intent.STATUS:
         req.risk_level = RiskLevel.LOW
-    elif req.intent in (Intent.EXECUTE_TASK, Intent.SCHEDULE_TASK):
-        req.risk_level = RiskLevel.MEDIUM
-    elif req.intent == Intent.CREATE_AGENT:
+    elif req.intent in (Intent.EXECUTE_TASK, Intent.SCHEDULE_TASK) or req.intent == Intent.CREATE_AGENT:
         req.risk_level = RiskLevel.MEDIUM
     else:
         req.risk_level = RiskLevel.LOW

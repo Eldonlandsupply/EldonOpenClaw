@@ -15,7 +15,7 @@ from pathlib import Path
 # Ensure src/ is importable when running as `python main.py`
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-from openclaw.main import cli_entry  # noqa: E402
+from openclaw.main import cli_entry
 
 if __name__ == "__main__":
     cli_entry()
