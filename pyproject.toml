@@ -8,20 +8,20 @@ version = "0.1.0"
 description = "Production-grade 24/7 Raspberry Pi agent runtime"
 requires-python = ">=3.11"
 dependencies = [
-    "pydantic>=2.0",
+    "pydantic>=2.4.0",
     "pydantic-settings>=2.0",
     "pyyaml>=6.0",
-    "aiohttp>=3.9",
-    "python-dotenv>=1.0",
+    "aiohttp>=3.14.5",
+    "python-dotenv>=1.2.2",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.0",
+    "pytest>=9.0.3",
     "pytest-asyncio>=0.23",
     "ruff==0.17.8",
     "shapely>=2.0",
-    "lxml>=5.0",
+    "lxml>=6.1.0",
 ]
 telegram = [
     "python-telegram-bot>=20.0",

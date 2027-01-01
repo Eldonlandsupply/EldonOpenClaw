@@ -38,8 +38,20 @@ _ATTIO_ERRORS = (
 )
 
 
+_ALLOWED_OBJECT_TYPES = frozenset({"companies", "people"})
+
+
 def _make_client(api_key: str) -> AttioClient:
     return AttioClient(api_key=api_key)
+
+
+def _reject_unknown_object_type(object_type: str) -> ActionResult | None:
+    if object_type in _ALLOWED_OBJECT_TYPES:
+        return None
+    return ActionResult(
+        success=False,
+        error=f"Unsupported object type '{object_type}'. Use 'companies' or 'people'.",
+    )
 
 
 # ── attio_search ──────────────────────────────────────────────────────────
@@ -65,6 +77,9 @@ class AttioSearchAction(BaseAction):
                 error="Usage: attio_search <companies|people> <query>",
             )
         object_type, query = parts[0].lower(), parts[1]
+        rejected = _reject_unknown_object_type(object_type)
+        if rejected is not None:
+            return rejected
 
         if dry_run:
             logger.info("DRY RUN attio_search", extra={"object": object_type, "query": query})
@@ -121,6 +136,9 @@ class AttioNoteAction(BaseAction):
                 error="Usage: attio_note <object> <record_id> <title> | <body>",
             )
         object_type = parts[0].lower()
+        rejected = _reject_unknown_object_type(object_type)
+        if rejected is not None:
+            return rejected
         record_id = parts[1]
         title_body = parts[2].split("|", 1)
         title = title_body[0].strip()

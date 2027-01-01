@@ -9,7 +9,7 @@ echo "==> Creating directories"
 sudo mkdir -p "$BRIDGE_DIR" "$DB_DIR"
 
 echo "==> Copying source"
-sudo cp main.go go.mod "$BRIDGE_DIR/"
+sudo cp main.go go.mod go.sum "$BRIDGE_DIR/"
 cd "$BRIDGE_DIR"
 
 echo "==> Downloading dependencies"
