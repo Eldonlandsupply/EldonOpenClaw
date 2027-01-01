@@ -24,6 +24,25 @@ logger = logging.getLogger("gateway")
 _TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
 _ENABLE_TELEGRAM = os.getenv("ENABLE_TELEGRAM", "true").lower() == "true"
 _ENABLE_SMS = os.getenv("ENABLE_SMS", "false").lower() == "true"
+_MAX_BODY_BYTES = 1 * 1024 * 1024  # 1 MiB webhook body cap
+
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+
+
+@web.middleware
+async def security_headers_middleware(
+    request: web.Request, handler
+) -> web.StreamResponse:
+    response = await handler(request)
+    for key, value in _SECURITY_HEADERS.items():
+        response.headers.setdefault(key, value)
+    return response
 
 
 # ── Health ────────────────────────────────────────────────────────────────
@@ -116,7 +135,10 @@ async def sms_webhook(request: web.Request) -> web.Response:
 # ── App factory ───────────────────────────────────────────────────────────
 
 def create_app() -> web.Application:
-    app = web.Application()
+    app = web.Application(
+        middlewares=[security_headers_middleware],
+        client_max_size=_MAX_BODY_BYTES,
+    )
     app.router.add_get("/health", health)
     app.router.add_post("/webhooks/telegram", telegram_webhook)
     app.router.add_post("/webhooks/sms", sms_webhook)

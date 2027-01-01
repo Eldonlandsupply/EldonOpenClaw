@@ -1,5 +1,16 @@
 # Secrets — never commit
 .env
+.env.*
+!.env.example
+openclaw.env
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+*-credentials.json
 
 # Python
 __pycache__/

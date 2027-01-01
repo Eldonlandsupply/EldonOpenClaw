@@ -36,6 +36,24 @@ _max_stale_seconds: int               = 60
 _connector_status:  dict[str, str]    = {}   # name → "ok" | "degraded"
 _server_started:    bool              = False  # FIXED: guard against double-bind
 
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+
+
+@web.middleware
+async def _security_headers_middleware(
+    request: web.Request, handler
+) -> web.StreamResponse:
+    response = await handler(request)
+    for key, value in _SECURITY_HEADERS.items():
+        response.headers.setdefault(key, value)
+    return response
+
 
 def reset_health() -> None:
     """Reset mutable health state for a fresh reload cycle.
@@ -121,7 +139,7 @@ async def start_health_server(host: str, port: int) -> None:
         logger.info("health server already running — skipping rebind",
                     extra={"host": host, "port": port})
         return
-    app = web.Application()
+    app = web.Application(middlewares=[_security_headers_middleware])
     app.router.add_get("/health", _handle_health)
     app.router.add_get("/ready",  _handle_ready)
     app.router.add_get("/ping",   _handle_ping)

@@ -248,3 +248,18 @@ async def test_help_handler_returns_content():
     result = await handle_help(channel="telegram")
     assert "status" in result.lower()
     assert "APPROVE" in result
+
+
+@pytest.mark.asyncio
+async def test_health_sets_security_headers():
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from app.main import create_app
+
+    async with TestClient(TestServer(create_app())) as client:
+        resp = await client.get("/health")
+        assert resp.status == 200
+        assert resp.headers["X-Content-Type-Options"] == "nosniff"
+        assert resp.headers["X-Frame-Options"] == "DENY"
+        assert resp.headers["Referrer-Policy"] == "no-referrer"
+        assert "default-src 'none'" in resp.headers["Content-Security-Policy"]
